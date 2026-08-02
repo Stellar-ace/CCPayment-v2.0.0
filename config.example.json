@@ -1,0 +1,45 @@
+{
+  "name": "CCPayment",
+  "version": "2.0.0",
+  "description": "Accept crypto payments via CCPayment Hosted Checkout (API v2)",
+  "type": "gateway",
+  "configuration": {
+    "app_id": {
+      "type": "string",
+      "required": true,
+      "description": "CCPayment App ID (Console → Developer)"
+    },
+    "app_secret": {
+      "type": "string",
+      "required": true,
+      "sensitive": true,
+      "description": "CCPayment App Secret"
+    },
+    "currency": {
+      "type": "string",
+      "required": true,
+      "default": "USD",
+      "description": "Fallback fiat code when invoice has no currency (USD, INR, EUR, ...)"
+    },
+    "debug_mode": {
+      "type": "boolean",
+      "required": false,
+      "default": false,
+      "description": "Detailed logging for troubleshooting"
+    }
+  },
+  "webhook": {
+    "path": "/extensions/gateways/ccpayment/webhook",
+    "method": "POST",
+    "response": "Success",
+    "note": "Set this full HTTPS URL under CCPayment Console → Developer → Webhook URL"
+  },
+  "api": {
+    "base_url": "https://ccpayment.com/ccpayment/v2",
+    "create_invoice": "/createInvoiceUrl",
+    "get_invoice_order": "/getInvoiceOrderInfo",
+    "get_fiat_list": "/getFiatList",
+    "signature": "HMAC-SHA256 (Appid + Timestamp + body)",
+    "success_code": 10000
+  }
+}
