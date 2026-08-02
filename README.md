@@ -4,6 +4,8 @@ Accept cryptocurrency payments in Paymenter via [CCPayment](https://ccpayment.co
 
 Customers pay in the crypto of their choice; you receive the equivalent of your invoice amount in the invoice currency (USD, INR, EUR, and more).
 
+**Repository:** [https://github.com/Stellar-ace/CCPayment-v2.0.0](https://github.com/Stellar-ace/CCPayment-v2.0.0)
+
 ---
 
 ## Features
@@ -32,7 +34,26 @@ Customers pay in the crypto of their choice; you receive the equivalent of your 
 
 ## Installation
 
-### 1. Upload the extension
+### Option A — Install from GitHub (recommended)
+
+```bash
+cd /path/to/paymenter/extensions/Gateways
+git clone https://github.com/Stellar-ace/CCPayment-v2.0.0.git CCPayment
+```
+
+Or download the release ZIP:
+
+```bash
+cd /path/to/paymenter/extensions/Gateways
+curl -L https://github.com/Stellar-ace/CCPayment-v2.0.0/archive/refs/heads/main.zip -o ccpayment.zip
+unzip ccpayment.zip
+mv CCPayment-v2.0.0-main CCPayment
+rm ccpayment.zip
+```
+
+Then continue from **Permissions** below.
+
+### Option B — Manual upload
 
 Copy the entire `CCPayment` folder into your Paymenter extensions directory:
 
@@ -55,7 +76,7 @@ extensions/Gateways/CCPayment/
 └── Exceptions/
 ```
 
-### 2. Permissions
+### Permissions
 
 ```bash
 cd /path/to/paymenter
@@ -64,7 +85,7 @@ chmod -R 755 extensions/Gateways/CCPayment
 # chown -R www-data:www-data extensions/Gateways/CCPayment
 ```
 
-### 3. Clear caches
+### Clear caches
 
 ```bash
 php artisan cache:clear
@@ -73,7 +94,7 @@ php artisan route:clear
 php artisan view:clear
 ```
 
-### 4. Enable & configure
+### Enable & configure
 
 1. Log in to **Paymenter Admin**
 2. Open **Gateways** (or **Extensions → Gateways**)
@@ -89,7 +110,7 @@ php artisan view:clear
 
 5. Save
 
-### 5. Configure webhook in CCPayment
+### Configure webhook in CCPayment
 
 1. Open [CCPayment Console](https://console.ccpayment.com) → **Developer → Webhook URL**
 2. Set:
@@ -102,7 +123,7 @@ https://YOUR-DOMAIN.com/extensions/gateways/ccpayment/webhook
 
 Do **not** rely on per-request `notifyUrl` unless you also add your domain under **notifyUrl Domain Whitelist**.
 
-### 6. Test
+### Test
 
 1. Create a small invoice
 2. Pay with **CCPayment**
@@ -169,7 +190,7 @@ grep CCPayment storage/logs/laravel.log | tail -50
 ## Support
 
 - **CCPayment API / credentials:** [CCPayment Support](https://ccpayment.com/en/support-center)
-- **This extension:** open an issue on the repository where you obtained it
+- **This extension:** [GitHub Issues](https://github.com/Stellar-ace/CCPayment-v2.0.0/issues)
 
 ---
 
