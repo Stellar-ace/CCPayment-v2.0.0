@@ -49,7 +49,8 @@ class CCPayment extends Gateway
             [
                 'name' => 'app_secret',
                 'label' => 'App Secret',
-                'type' => 'text',
+                'type' => 'password',
+                'encrypted' => true,
                 'required' => true,
                 'description' => 'Your CCPayment App Secret (keep secure)',
             ],
@@ -169,6 +170,8 @@ class CCPayment extends Gateway
         $logger = new \Paymenter\Extensions\Gateways\CCPayment\Helpers\Logger($debug);
 
         $ok = response('Success', 200)->header('Content-Type', 'text/plain; charset=utf-8');
+        // CCPayment repeats a webhook until it receives "Success", so temporary problems must not answer with it.
+        $retry = response('Retry', 503)->header('Content-Type', 'text/plain; charset=utf-8');
 
         try {
             $webhookService = new \Paymenter\Extensions\Gateways\CCPayment\Services\WebhookService(
@@ -189,7 +192,7 @@ class CCPayment extends Gateway
                 return $ok;
             }
 
-            if (!$payload->isSuccessful() || $payload->isFlaggedAsRisky()) {
+            if (!$payload->isSuccessful()) {
                 return $ok;
             }
 
@@ -199,44 +202,37 @@ class CCPayment extends Gateway
                 return $ok;
             }
 
-            $orderInfo = [];
-            try {
-                $orderInfo = $checkout->getInvoiceOrderInfo($payload->getOrderId());
-            } catch (\Throwable $e) {
-                Log::error('[CCPayment] getInvoiceOrderInfo failed: ' . $e->getMessage());
-                return $ok;
+            $orderInfo = $checkout->getInvoiceOrderInfo($payload->getOrderId());
+
+            // An order can be paid in several parts. totalPaidValue is the sum of all of them, so every
+            // payment is recorded with its own paidValue under its own recordId.
+            foreach ($orderInfo['paidList'] ?? [] as $payment) {
+                $recordId = (string) ($payment['recordId'] ?? '');
+                $amount = round((float) ($payment['paidValue'] ?? 0), 2);
+
+                if ($recordId === '' || $amount <= 0 || strtolower((string) ($payment['status'] ?? '')) !== 'success') {
+                    continue;
+                }
+
+                if (!empty($payment['isFlaggedAsRisky'])) {
+                    Log::warning('[CCPayment] Risky payment not credited', ['invoice_id' => $invoiceId, 'tx' => $recordId]);
+                    continue;
+                }
+
+                ExtensionHelper::addPayment($invoiceId, 'CCPayment', $amount, null, $recordId);
+
+                Log::info('[CCPayment] Payment recorded', [
+                    'invoice_id' => $invoiceId,
+                    'amount' => $amount,
+                    'tx' => $recordId,
+                ]);
             }
-
-            $amount = null;
-            if (isset($orderInfo['totalPaidValue']) && is_numeric($orderInfo['totalPaidValue'])) {
-                $amount = (float) $orderInfo['totalPaidValue'];
-            } elseif ($payload->getAmount() !== null) {
-                $amount = (float) $payload->getAmount();
-            }
-
-            if ($amount === null || $amount <= 0) {
-                return $ok;
-            }
-
-            $transactionId = $payload->getRecordId() !== ''
-                ? $payload->getRecordId()
-                : $payload->getOrderId();
-
-            ExtensionHelper::addPayment(
-                $invoiceId,
-                'CCPayment',
-                $amount,
-                null,
-                $transactionId
-            );
-
-            Log::info('[CCPayment] Payment recorded', [
-                'invoice_id' => $invoiceId,
-                'amount' => $amount,
-                'tx' => $transactionId,
-            ]);
+        } catch (\Paymenter\Extensions\Gateways\CCPayment\Exceptions\WebhookException $e) {
+            Log::error('[CCPayment] Webhook rejected: ' . $e->getMessage());
         } catch (\Throwable $e) {
             Log::error('[CCPayment] Webhook error: ' . $e->getMessage());
+
+            return $retry;
         }
 
         return $ok;
